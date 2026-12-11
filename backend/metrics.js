@@ -36,7 +36,8 @@ function isBundleMonthly(desc, amount) {
 function normalizeProduct(desc, amount) {
   desc = (desc || '').trim();
   if (!desc) return null;
-  if (desc.startsWith('Invoice ') || desc === 'Subscription creation' || desc.startsWith('Payment for invoice ')) {
+  // Invoice label may be in the customer's language (Faktura, Számla:, Račun…) — keep in sync with public/dashboard.html.
+  if (desc.startsWith('Invoice ') || desc === 'Subscription creation' || desc.startsWith('Payment for invoice ') || /^[^\s\d]+:?\s+[A-Z0-9]{8}-\d{4,}$/u.test(desc)) {
     return '__native_sub_unattributed__';
   }
   // Everything Bundle monthly (€148, earlier €149). Its Stripe name also says
