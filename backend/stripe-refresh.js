@@ -246,10 +246,11 @@ async function doRefresh(t0) {
   await writeBatchToFirestore(refundChanges);
   const refundsUpdated = refundChanges.length ? updateCachedCharges(refundChanges) : 0;
 
-  // Attribute any newly-arrived native subs (resolve product via invoice)
+  // Attribute native subs still showing a generic invoice label (new ones,
+  // plus any older ones missed before, e.g. labels in other languages)
   let enrichedCount = 0;
   try {
-    const e = await enrichCharges(fresh);
+    const e = await enrichCharges(getCachedCharges());
     enrichedCount = e.enriched;
   } catch (err) {
     console.error('[refresh] native-sub enrichment failed (non-fatal):', err.message);

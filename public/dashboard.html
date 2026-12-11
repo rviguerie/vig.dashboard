@@ -453,7 +453,8 @@ function isBundleMonthly(desc, amount) {
 function normalizeProduct(desc, amount) {
   desc = (desc || '').trim();
   if (!desc) return null;
-  if (desc.startsWith('Invoice ') || desc === 'Subscription creation') return '__native_sub_unattributed__';
+  // Invoice label may be in the customer's language (Faktura, Számla:, Račun…) — keep in sync with backend/metrics.js.
+  if (desc.startsWith('Invoice ') || desc === 'Subscription creation' || desc.startsWith('Payment for invoice ') || /^[^\s\d]+:?\s+[A-Z0-9]{8}-\d{4,}$/u.test(desc)) return '__native_sub_unattributed__';
   if (isBundleMonthly(desc, amount)) return 'Everything Bundle - Monthly';
   // "AWD Upsell" at €39 is Atomic Homework sold as the dictionary one-click upsell (keep in sync with backend/metrics.js).
   if (/awd upsell/i.test(desc) && Math.abs((amount || 0) - 39) < 0.01) return 'Mr. Vigs Atomic Homework';

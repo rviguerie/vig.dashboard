@@ -51,14 +51,33 @@ function normalizeProductName(raw) {
   return s; // real but untracked product → falls into "Other"
 }
 
+// Stripe writes the charge description in the customer's own language
+// ("Invoice", "Faktura", "Faktúra", "Számla:", "Račun" + invoice number),
+// so match the invoice-number shape, not just the English word.
+const INVOICE_NO_DESC = /^[^\s\d]+:?\s+[A-Z0-9]{8}-\d{4,}$/u;
+const TRACKED_NAMES = new Set([
+  'Mr. Vigs Atomic Homework', 'Vig Village', 'Vitamin V EXTRA STRENGTH',
+  'Speaking School', 'Everything Bundle - Monthly',
+]);
+
+export function isGenericNativeDesc(d) {
+  d = (d || '').trim();
+  return d === '' ||
+    d === 'Subscription creation' ||
+    d.startsWith('Invoice ') ||
+    d.startsWith('Payment for invoice ') ||
+    INVOICE_NO_DESC.test(d);
+}
+
 function isUnattributedNative(c) {
   if (c.channel !== 'native_stripe_sub') return false;
   if (c.enriched) return false;
   const d = (c.description || '').trim();
-  return d === '' ||
-    d === 'Subscription creation' ||
-    d.startsWith('Invoice ') ||
-    d.startsWith('Payment for invoice ');
+  if (isGenericNativeDesc(d)) return true;
+  // Any other text on a native sub charge that isn't already a tracked
+  // product (e.g. "Subscription creation" in another language): look it up.
+  const n = normalizeProductName(d);
+  return !(TRACKED_NAMES.has(n) || /everything bundle/i.test(n));
 }
 
 async function resolveProductFromInvoice(invoiceId, key) {
