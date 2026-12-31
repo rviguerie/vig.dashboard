@@ -35,6 +35,7 @@ function normalizeProductName(raw) {
   const s = (raw || '').trim();
   if (!s) return '';
   const low = s.toLowerCase();
+  if (/memory\s*machine/.test(low)) return 'Memory Machine';
   // Everything Bundle names also list "Vig Village, Atomic Homework": check it first.
   if (low.includes('everything bundle')) {
     return /year|891/.test(low) ? s : 'Everything Bundle - Monthly';
@@ -57,7 +58,7 @@ function normalizeProductName(raw) {
 const INVOICE_NO_DESC = /^[^\s\d]+:?\s+[A-Z0-9]{8}-\d{4,}$/u;
 const TRACKED_NAMES = new Set([
   'Mr. Vigs Atomic Homework', 'Vig Village', 'Vitamin V EXTRA STRENGTH',
-  'Speaking School', 'Everything Bundle - Monthly',
+  'Speaking School', 'Everything Bundle - Monthly', 'Memory Machine',
 ]);
 
 export function isGenericNativeDesc(d) {

@@ -65,6 +65,7 @@ function normalizeProductName(subject) {
   const s = (subject || '').trim();
   if (!s || s.startsWith('~@~')) return '';
   const low = s.toLowerCase();
+  if (/memory\s*machine/.test(low)) return 'Memory Machine';
   // Everything Bundle names also list "Vig Village, Atomic Homework": check it first.
   if (low.includes('everything bundle')) {
     return /year|891/.test(low) ? s : 'Everything Bundle - Monthly';
@@ -100,9 +101,12 @@ function mapPayPalTxn(t) {
 
   const email = (pi.email_address || '').toLowerCase();
   const customerId = pi.account_id || ti.paypal_account_id || '';
-  const product = normalizeProductName(ti.transaction_subject);
   // Keep PayPal's own names: they may say which page or offer the sale came from.
   const itemNames = (t.cart_info?.item_details || []).map((i) => i.item_name).filter(Boolean).join(' | ');
+  // The subject can be blank, so look for the Memory Machine in PayPal's other text fields too.
+  const isMemoryMachine = [ti.transaction_subject, itemNames, ti.transaction_note, ti.custom_field, ti.invoice_id]
+    .some((v) => /memory\s*machine/i.test(v || ''));
+  const product = isMemoryMachine ? 'Memory Machine' : normalizeProductName(ti.transaction_subject);
 
   const base = {
     id: txId,

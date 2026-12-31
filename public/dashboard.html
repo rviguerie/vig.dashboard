@@ -312,7 +312,7 @@ details.how .note{font-style:normal}
   <div class="section">
     <div class="section-title">Channel split<span class="section-sub">In the selected window</span></div>
     <div class="channel-pills" id="channel-pills"></div>
-    <details class="how"><summary>How this is counted</summary><div class="note">Kartra-orchestrated = legacy subs (Kartra triggers Stripe charge). Native Stripe sub = new direct-link customers. ThriveCart = Atomic Homework one-click upsell after the dictionary ad.</div></details>
+    <details class="how"><summary>How this is counted</summary><div class="note">Kartra-orchestrated = legacy subs (Kartra triggers Stripe charge). Native Stripe sub = new direct-link customers. ThriveCart = Atomic Homework one-click upsell after the dictionary ad, and the Memory Machine.</div></details>
   </div>
 
   <div class="section">
@@ -393,6 +393,9 @@ const PRICE_RULES = {
   "Vig Village": [
     [60, 1], [99, 1], [198, 3], [540, 12], [594, 12], [792, 12], [891, 12],
   ],
+  "Memory Machine": [
+    [39, 1], [351, 12],
+  ],
   "Vitamin V EXTRA STRENGTH": [
     [29, 1],
   ],
@@ -455,6 +458,7 @@ function normalizeProduct(desc, amount) {
   if (!desc) return null;
   // Invoice label may be in the customer's language (Faktura, Számla:, Račun…) — keep in sync with backend/metrics.js.
   if (desc.startsWith('Invoice ') || desc === 'Subscription creation' || desc.startsWith('Payment for invoice ') || /^[^\s\d]+:?\s+[A-Z0-9]{8}-\d{4,}$/u.test(desc)) return '__native_sub_unattributed__';
+  if (/memory\s*machine/i.test(desc)) return 'Memory Machine';
   if (isBundleMonthly(desc, amount)) return 'Everything Bundle - Monthly';
   // "AWD Upsell" at €39 is Atomic Homework sold as the dictionary one-click upsell (keep in sync with backend/metrics.js).
   if (/awd upsell/i.test(desc) && Math.abs((amount || 0) - 39) < 0.01) return 'Mr. Vigs Atomic Homework';

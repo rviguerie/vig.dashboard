@@ -8,7 +8,7 @@
  * Pulls from the main account (STRIPE_KEY) and, when STRIPE_THRIVECART_KEY is
  * set, the ThriveCart account too. Every ThriveCart sale is the Atomic
  * Homework one-click upsell, so ThriveCart charges are stored under that
- * product unless their description names another product.
+ * product unless their description names another product (e.g. Memory Machine).
  *
  * Each run also re-reads the last REFUND_LOOKBACK_DAYS of charges so refunds
  * and reversals made after a charge was first synced are picked up. For charges
@@ -41,6 +41,8 @@ function getStripeKey() {
 // dictionary is the Atomic Homework upsell (the only thing sold there).
 function thrivecartProduct(desc) {
   const low = (desc || '').toLowerCase();
+  // The Memory Machine costs the same as Atomic Homework (€39 / €351), so it is told apart by name.
+  if (/memory\s*machine/.test(low)) return 'Memory Machine';
   if (low.includes('everything bundle')) return desc.trim();
   if (low.includes('atomic homework')) return ATOMIC;
   if (low.includes('dictionary')) return desc.trim();
