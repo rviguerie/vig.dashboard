@@ -118,6 +118,7 @@ const isAwdUpsell = (name, amount) => /awd\s*upsell/i.test(name || '') && Math.a
 // PayPal plans used only on the daily-email sales page (store.mrvig.com/atomic-homework).
 const DAILY_EMAIL_PAYPAL_PLANS = new Set(['P-3AR01710HP273721CNMDNAFQ']);
 const isDailyEmailOffer = (desc) => /daily\s*email\s*offer/i.test(desc || '');
+const isMemoryMachine = (desc) => /memory\s*machine/i.test(desc || ''); // not Atomic Homework, same prices
 const isDictionary = (desc) => /atomic word dictionary|word dictionary/i.test(desc || '');
 // ThriveCart €7 dictionary, €9 order bump and €16 (both) are not Atomic Homework revenue.
 const isDictAmount = (amount) => [7, 9, 16].some((p) => priceIs(amount, p));
@@ -191,6 +192,7 @@ function firstItemAmount(s) {
 function mapSubscription(account, s, names) {
   const productIds = subProductIds(s);
   const productName = names ? productIds.map((id) => names.get(id) || '').find(Boolean) || '' : '';
+  if (subNames(s, names).some(isMemoryMachine)) return null;
   const tag = (s.metadata?.source || '').trim().toLowerCase();
   // "AWD Upsell" is the name of the €39 price used for the dictionary one-click upsell
   // (it sits on an Atomic Homework product), so check the price name as well as the product name.
@@ -398,6 +400,7 @@ function analyse() {
   const addCents = (id, net) => ahCents.set(id, (ahCents.get(id) || 0) + Math.round(net * 100));
   for (const c of getCachedCharges()) {
     if (c.status !== 'Paid' && c.status !== 'Refunded') continue;
+    if (isMemoryMachine(c.description)) continue;
     const ts = parseInt(c.created, 10);
     if (!ts) continue;
     const id = identOf(c.customer_email, c.customer_id);
@@ -409,7 +412,7 @@ function analyse() {
     const net = (parseFloat(c.amount) || 0) - (parseFloat(c.amount_refunded) || 0);
     if (c.status !== 'Paid' || net <= 0) continue;
     if (c.channel === 'thrivecart' && !isDailyEmailOffer(c.description)) {
-      // Every other ThriveCart sale is the Atomic Homework upsell.
+      // Every other ThriveCart sale is the Atomic Homework upsell (Memory Machine is skipped above).
       if (!isDictionary(c.description) && (!tcJoin.has(id) || ts < tcJoin.get(id))) tcJoin.set(id, ts);
       if (!isDictionary(c.description) && !isDictAmount(parseFloat(c.amount))) addCents(id, net);
       continue;

@@ -46,7 +46,7 @@ const DICT_CENTS = 700;
 const BUMP_CENTS = 900;
 const BOTH_CENTS = DICT_CENTS + BUMP_CENTS;
 const BUMP_WINDOW = 2 * 3600;
-const OTHER_PRODUCT = /atomic homework|awd upsell|vig village|vitamin v|speaking school/i;
+const OTHER_PRODUCT = /atomic homework|awd upsell|vig village|vitamin v|speaking school|memory\s*machine/i;
 
 // Upsell A/B test: ThriveCart product number → test version.
 const AB_VERSIONS = [

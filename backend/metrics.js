@@ -16,6 +16,7 @@ import { getCachedCharges } from './cache.js';
 const PRICE_RULES = {
   'Mr. Vigs Atomic Homework': [[29, 1], [33.5, 1], [39, 1], [49, 1], [71, 1], [261, 12], [268, 12], [300.5, 12], [351, 12], [441, 12]],
   'Vig Village': [[60, 1], [99, 1], [198, 3], [540, 12], [594, 12], [792, 12], [891, 12]],
+  'Memory Machine': [[39, 1], [351, 12]],
   'Vitamin V EXTRA STRENGTH': [[29, 1]],
   'Speaking School': [[29, 1], [87, 3]],
   'Everything Bundle - Yearly (€891)': [[891, 12]],
@@ -40,6 +41,7 @@ function normalizeProduct(desc, amount) {
   if (desc.startsWith('Invoice ') || desc === 'Subscription creation' || desc.startsWith('Payment for invoice ') || /^[^\s\d]+:?\s+[A-Z0-9]{8}-\d{4,}$/u.test(desc)) {
     return '__native_sub_unattributed__';
   }
+  if (/memory\s*machine/i.test(desc)) return 'Memory Machine';
   // Everything Bundle monthly (€148, earlier €149). Its Stripe name also says
   // "Vig Village, Atomic Homework", so older rows may be stored under those names.
   if (isBundleMonthly(desc, amount)) return 'Everything Bundle - Monthly';
@@ -144,7 +146,7 @@ export function getSchema() {
       kartra_orchestrated: 'Legacy subs where Kartra triggers a Stripe charge',
       native_stripe_sub: 'New direct-link customers paying via native Stripe subscriptions',
       paypal: 'All PayPal payments (mostly Kartra-orchestrated, small direct-button share)',
-      thrivecart: 'ThriveCart Stripe account: the Atomic Homework one-click upsell after the Atomic Word Dictionary ad',
+      thrivecart: 'ThriveCart Stripe account: the Atomic Homework one-click upsell after the Atomic Word Dictionary ad, and the Memory Machine',
     },
     primary_currency: 'EUR',
     data_min_date: isFinite(min) ? ymd(new Date(min)) : null,
