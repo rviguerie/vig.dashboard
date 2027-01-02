@@ -17,10 +17,14 @@
  *                     for Atomic Homework so far. One upsell per buyer (email).
  *                     The same data feeds the totals, the ad set rows, the A/B
  *                     test and "Sales by source", so they always agree.
+ *                     The Memory Machine (the upsell since January 2027, ThriveCart
+ *                     #25) counts as an upsell too. A buyer of both is one
+ *                     upsell, with the revenue of both.
  * Sales by source:  those upsells split as the members page sorts them (timed
  *                   from the first dictionary purchase): upsell page
  *                   (ThriveCart, "AWD Upsell" or ≤1 hour), upsell sequence
  *                   (1 hour – 6 days), daily emails (> 6 days).
+ *                   The Memory Machine has its own line, whatever the timing.
  * All Stripe amounts are in euros.
  * Charges whose description names another product are ignored.
  *
@@ -39,7 +43,7 @@
 import {
   AD_ACCOUNT, metaAll, metaInsights, stripeList, identOf,
 } from './ads.js';
-import { dictionaryBuyerSales } from './members.js';
+import { dictionaryBuyerSales, dictionaryBuyerMemoryMachine } from './members.js';
 
 export const DICT_CAMPAIGN = 'Atomic Dictionary - Cold - Ad Tests';
 const DICT_CENTS = 700;
@@ -130,33 +134,44 @@ async function listCharges(key, from, until) {
 }
 
 /**
- * Sets o.upsell = { paid, inTrial, cents, source } on each order whose buyer
- * started Atomic Homework after the dictionary (first order per buyer only).
+ * Sets o.upsell = { paid, inTrial, cents, homework, memory } on each order whose buyer
+ * started Atomic Homework or the Memory Machine after the dictionary (first
+ * order per buyer only).
  * Returns the number of distinct buyers.
  */
 function attachUpsells(orders) {
   const buyers = dictionaryBuyerSales();
+  const memory = dictionaryBuyerMemoryMachine();
   const seen = new Set();
   for (const o of [...orders].sort((a, b) => a.created - b.created)) {
     if (!o.ident || seen.has(o.ident)) continue;
     seen.add(o.ident);
     const b = buyers.get(o.ident);
-    if (b) o.upsell = { paid: b.paid, inTrial: !b.paid, cents: b.cents, source: b.source };
+    const m = memory.get(o.ident);
+    if (b || m) {
+      const paid = !!(b?.paid || m);
+      o.upsell = {
+        paid, inTrial: !paid, cents: (b?.cents || 0) + (m?.cents || 0),
+        homework: b || null, memory: m || null,
+      };
+    }
   }
   return seen.size;
 }
 
-/** Those upsells split by source. */
+/** Those upsells split by source, with the Memory Machine on its own line. */
 function homeworkBySource(orders, buyerCount) {
   const out = Object.fromEntries(HOMEWORK_SOURCES.map((s) => [s.key, { label: s.label, buyers: 0, paid: 0, trials: 0, cents: 0 }]));
+  const mm = { key: 'memory_machine', label: 'Memory Machine', buyers: 0, paid: 0, trials: 0, cents: 0 };
   for (const o of orders) {
-    const u = o.upsell;
+    if (o.upsell?.memory) { mm.buyers++; mm.paid++; mm.cents += o.upsell.memory.cents; }
+    const u = o.upsell?.homework;
     if (!u || !out[u.source]) continue;
     out[u.source].buyers++;
     if (u.paid) out[u.source].paid++; else out[u.source].trials++;
     out[u.source].cents += u.cents;
   }
-  return { buyers: buyerCount, sources: HOMEWORK_SOURCES.map((s) => ({ key: s.key, ...out[s.key] })) };
+  return { buyers: buyerCount, sources: [...HOMEWORK_SOURCES.map((s) => ({ key: s.key, ...out[s.key] })), mm] };
 }
 
 // ─── Report ──────────────────────────────────────────────────────────

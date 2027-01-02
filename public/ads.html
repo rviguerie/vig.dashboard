@@ -210,7 +210,7 @@ td.meta{color:#374151}
     <div class="metric-grid" id="d-metrics"></div>
   </div>
   <div class="section">
-    <div class="sub-title">Sales by source<span class="section-sub">Atomic Homework sales to these dictionary buyers</span></div>
+    <div class="sub-title">Sales by source<span class="section-sub">Atomic Homework and Memory Machine sales to these dictionary buyers</span></div>
     <div class="metric-grid" id="d-homework"></div>
     <details class="how"><summary>How this is counted</summary><p class="note" id="d-homework-note"></p></details>
   </div>
@@ -530,7 +530,8 @@ function renderDictionary(d) {
     '<strong>Upsell page</strong> = bought through ThriveCart, the "AWD Upsell" price, or joined within 1 hour · ' +
     '<strong>Upsell sequence</strong> = joined between 1 hour and 6 days later (the Kartra upsell sequence runs 5 days) · ' +
     '<strong>Daily emails</strong> = joined more than 6 days later. ' +
-    'Revenue = everything they have paid for Atomic Homework so far, after refunds. Comes from the payments saved by the hourly refresh, so it can lag by up to an hour.';
+    '<strong>Memory Machine</strong> = bought the Memory Machine after the dictionary, at any time (upsell page, emails or elsewhere). ' +
+    'Revenue = everything they have paid for that product so far, after refunds. Comes from the payments saved by the hourly refresh, so it can lag by up to an hour.';
   const t = d.total.stats;
   const pct = (st) => st.orders ? ` <span class="zero">(${Math.round(100 * st.bumpPct)}%)</span>` : '';
   const upPct = (st) => st.orders ? ` <span class="zero">(${Math.round(100 * st.upsellTrials / st.orders)}%)</span>` : '';
@@ -588,7 +589,7 @@ function renderDictionary(d) {
     `<strong>Where the sales were found</strong>: ${found}.<br>` +
     'Both Stripe accounts are checked. <strong>Dictionary order</strong>: a paid €7 charge, or €16 (dictionary + bump in one charge). ' +
     '<strong>Order bump</strong>: the €16 charge, or a €9 charge by the same customer within 2 hours of a €7 charge. ' +
-    '<strong>Upsells</strong>: dictionary buyers who started Atomic Homework after their first dictionary purchase, in either Stripe account (same count as "Sales by source" and the members page), one per buyer. ' +
+    '<strong>Upsells</strong>: dictionary buyers who started Atomic Homework or the Memory Machine after their first dictionary purchase, in either Stripe account (same count as "Sales by source" and the members page), one per buyer. ' +
     '<strong>Upsell paid</strong>: paid at least once; the rest are trials that have not paid (yet).<br>' +
     'Sales go to an ad set by the card\'s country, using the countries each ad set targets in Meta. Only ad sets with spend in the chosen dates are used; ad sets with no spend are left out. Ad sets targeting exactly the same countries are shown as one group. ' +
     '<strong>Cost per dictionary buyer</strong> = spend ÷ dictionary orders (the total leaves out untargeted countries). ' +
@@ -618,7 +619,7 @@ function renderAbTest(ab) {
     'Orders are split by the ThriveCart product on each payment: #15 = version A, #14 = version B. ' +
     'The bold row is the whole version (all its orders, any country, and the spend of its "Test A/B" ad sets). ' +
     'Ad set rows: that version\'s orders from the countries the ad set targets. ' +
-    '<strong>Upsells</strong>: the dictionary buyer started Atomic Homework (trial or paid), same count as "Sales by source". ' +
+    '<strong>Upsells</strong>: the dictionary buyer started Atomic Homework (trial or paid) or the Memory Machine, same count as "Sales by source". ' +
     '<strong>Upsell paid</strong>: paid at least once (version B charges €39 at once; version A only after the 7-day trial). <strong>Upsell trial</strong>: started but not paid (yet). ' +
     'Percentages are of dictionary orders.';
 }

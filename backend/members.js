@@ -383,6 +383,20 @@ export function dictionaryBuyerSales() {
   return out;
 }
 
+/**
+ * Dictionary buyers who bought the Memory Machine after their first dictionary
+ * purchase: Map(ident → { bought, joined, cents }). `joined` = first paid
+ * Memory Machine payment, `cents` = everything paid for it so far (net of
+ * refunds). Kept apart from Atomic Homework. Server-side only (keys are emails).
+ */
+export function dictionaryBuyerMemoryMachine() {
+  const { memoryBuyers, identOf } = analyse();
+  const out = new Map();
+  for (const [k, v] of memoryBuyers) out.set(k.slice(2), v);
+  for (const [raw, key] of identOf.aliases()) if (memoryBuyers.has(key)) out.set(raw, memoryBuyers.get(key));
+  return out;
+}
+
 function analyse() {
   const members = [];
   const identOf = linkedIdentity(getCachedCharges(), subs);
@@ -397,14 +411,22 @@ function analyse() {
   const mainSubs = new Map();   // ident → [subs]
   const dictBuys = new Map();   // ident → [dictionary purchase times]
   const ahCents = new Map();    // ident → Atomic Homework paid so far (cents, net of refunds)
+  const memory = new Map();     // ident → [{ ts, cents }] paid Memory Machine payments (net of refunds)
   const addCents = (id, net) => ahCents.set(id, (ahCents.get(id) || 0) + Math.round(net * 100));
   for (const c of getCachedCharges()) {
     if (c.status !== 'Paid' && c.status !== 'Refunded') continue;
-    if (isMemoryMachine(c.description)) continue;
     const ts = parseInt(c.created, 10);
     if (!ts) continue;
     const id = identOf(c.customer_email, c.customer_id);
     if (!id) continue;
+    if (isMemoryMachine(c.description)) {
+      const paid = (parseFloat(c.amount) || 0) - (parseFloat(c.amount_refunded) || 0);
+      if (c.status === 'Paid' && paid > 0) {
+        if (!memory.has(id)) memory.set(id, []);
+        memory.get(id).push({ ts, cents: Math.round(paid * 100) });
+      }
+      continue;
+    }
     if (isDictionary(c.description)) {
       if (!dictBuys.has(id)) dictBuys.set(id, []);
       dictBuys.get(id).push(ts);
@@ -511,8 +533,19 @@ function analyse() {
     buyers.set(id, { bought, joined: sub.start, source, paid: false, cents: 0 });
   }
   dictionary.sort((a, b) => a.bought - b.bought);
+
+  // Dictionary buyers → Memory Machine, only when it started after the dictionary.
+  const memoryBuyers = new Map();
+  for (const [id, pays] of memory) {
+    if (!dictBuys.has(id)) continue;
+    const bought = Math.min(...dictBuys.get(id));
+    const joined = Math.min(...pays.map((x) => x.ts));
+    if (joined < bought - 300) continue;
+    memoryBuyers.set(id, { bought, joined, cents: pays.reduce((t, x) => t + x.cents, 0) });
+  }
   return {
     buyers,
+    memoryBuyers,
     identOf,
     members,
     dictionary,
